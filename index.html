@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>말랑한글</title>
+<meta name="claude:search" content="Korean alphabet tracing game for preschoolers on iPad. A child drags a jelly character along each stroke in the correct order and the letter fills with glossy jelly, pops out of its mould and comes alive. Covers 가나다, 아야어여, ㄱㄴㄷ, simple words and any name. Squishy soft-body 3D jelly look, stars, surprise eggs, dress-up playground, parent settings.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="말랑한글">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ffd9c0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="gl" aria-label="말랑한글 놀이 화면"></canvas>
+<div id="labels"></div>
+<svg id="hand" viewBox="0 0 100 120" aria-hidden="true"><path d="M38 8c7 0 12 5 12 12v30c2-4 14-4 16 3 4-4 13-2 14 5 5-3 12 1 12 8v18c0 20-12 32-32 32-16 0-24-7-31-20L14 72c-5-9 5-17 13-9V20c0-7 4-12 11-12z" fill="#fff" stroke="#5a2a3a" stroke-width="5" stroke-linejoin="round"/><path d="M50 50v16M66 53v14M80 58v12" stroke="#5a2a3a" stroke-width="4.5" stroke-linecap="round" fill="none"/></svg>
+<div id="ui">
+  <button id="bBack" class="jb round" aria-label="돌아가기"><svg viewBox="0 0 48 48"><path d="M29 11 15 24l14 13"/></svg></button>
+  <button id="bParent" class="jb round small" aria-label="부모님 설정, 길게 누르기"><i class="ring"></i><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="7"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11.3 11.3l4.2 4.2M32.5 32.5l4.2 4.2M36.7 11.3l-4.2 4.2M15.5 32.5l-4.2 4.2"/></svg></button>
+  <button id="bSay" class="jb round" aria-label="다시 듣기"><svg viewBox="0 0 48 48"><path d="M9 19v10h7l10 8V11l-10 8z" class="f"/><path d="M32 17c4 4 4 10 0 14M37 12c7 7 7 17 0 24"/></svg></button>
+  <button id="bYard" class="jb pill" aria-label="놀이터"><svg viewBox="0 0 48 48"><circle cx="24" cy="25" r="16" class="f"/><path d="M18 21v3M30 21v3M18 30c3 4 9 4 12 0" class="k"/></svg><span>놀이터</span></button>
+  <button id="bAgain" class="jb round" aria-label="한 번 더 쓰기"><svg viewBox="0 0 48 48"><path d="M37 18a15 15 0 1 0 2 10M38 8v11H27"/></svg></button>
+  <button id="bNext" class="jb big" aria-label="다음"><svg viewBox="0 0 48 48"><path d="M10 24h26M25 12l12 12-12 12"/></svg></button>
+</div>
+<div id="tipbar" role="status"></div>
+
+<section id="panel" hidden aria-label="부모님 설정">
+  <form class="sheet" autocomplete="off">
+    <header><h2>부모님 설정</h2><button type="button" id="pClose" class="x" aria-label="닫기"><svg viewBox="0 0 48 48"><path d="M13 13l22 22M35 13 13 35"/></svg></button></header>
+    <label class="row" for="pName"><span><b>아이 이름</b><small>이름을 불러 칭찬하고, 낱말 놀이에서 이름 쓰기가 열려요. 이 기기에만 저장돼요.</small></span><input id="pName" maxlength="5" placeholder="한글로 입력" enterkeyhint="done"></label>
+    <label class="row" for="pVoice"><span><b>목소리</b><small id="pVoiceTip">글자와 낱말을 소리 내어 읽어요.</small></span><input id="pVoice" type="checkbox" class="sw"></label>
+    <label class="row" for="pBgm"><span><b>배경음악</b><small>작게 깔리는 마림바 연주예요.</small></span><input id="pBgm" type="checkbox" class="sw"></label>
+    <div class="row"><span><b>쉬는 시간</b><small>이만큼 놀면 말랑이가 잠들어요. 쓰던 글자는 끝까지 마치게 해요.</small></span><div class="seg" id="pLimit" role="radiogroup" aria-label="쉬는 시간"></div></div>
+    <div class="row col"><span><b>글자별 연습</b><small>별 하나는 안내 많이, 둘은 안내 조금, 셋은 혼자 쓰기까지 마쳤다는 뜻이에요.</small></span><div id="pProg"></div></div>
+    <footer><button type="button" id="pReset" class="quiet">기록 모두 지우기</button><button type="button" id="pDone" class="ok">다 됐어요</button></footer>
+  </form>
+</section>
+<noscript>자바스크립트를 켜야 놀 수 있어요.</noscript>
+<script src="js/hangul.js"></script>
+<script src="js/gl.js"></script>
+<script src="js/jelly.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
