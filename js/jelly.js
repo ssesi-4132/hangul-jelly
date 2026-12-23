@@ -58,7 +58,7 @@ class Body {
     this.u = new Float32Array(m*2); this.v = new Float32Array(m*2); this.buf = new Float32Array(m*5);
     this.x = this.y = this.tx = this.ty = 0; this.vx = this.vy = 0; this.sx = this.sy = 1; this.vsx = this.vsy = 0; this.rot = this.vrot = this.trot = 0;
     this.scl = 1; this.tscl = 1; this.vscl = 0; this.kpos = 90; this.cpos = 11; this.stiff = 230; this.damp = 4.6; this.seed = Math.random()*20;
-    this.grabs = new Map(); this.e = 1; this.lag = .3;
+    this.grabs = new Map(); this.e = 1; this.lag = .3; this.give = 1;                 // give: 말랑한 정도. 1보다 작으면 덜 출렁이고 빨리 멎는다
   }
   place(x, y) { this.x = this.tx = x; this.y = this.ty = y; this.vx = this.vy = 0; return this; }
   local(wx, wy) { const c = Math.cos(-this.rot), s = Math.sin(-this.rot), dx = wx-this.x, dy = wy-this.y, z = this.size*this.scl; return [(dx*c-dy*s)/(z*this.sx)+.5, (dx*s+dy*c)/(z*this.sy)+.5]; }
@@ -70,31 +70,31 @@ class Body {
   each(f) { const n = this.n; let i = 0; for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++, i += 2) f(x/n*1.5-EXT, y/n*1.5-EXT, i); }
   /* 콕! 찌르면 둘레로 밀려난다 */
   poke(wx, wy, k = 1, rad = .22) {
-    const [a, b] = this.local(wx, wy); this.e = 1;
+    const [a, b] = this.local(wx, wy); this.e = 1; k *= this.give;
     this.each((x, y, i) => { const dx = x-a, dy = y-b, d2 = dx*dx+dy*dy, g = Math.exp(-d2/(rad*rad)), d = Math.sqrt(d2)+.03; this.v[i] += dx/d*g*k*3.2; this.v[i+1] += dy/d*g*k*3.2; });
   }
-  push(px, py, vx, vy, rad = .16) { this.e = 1; this.each((x, y, i) => { const dx = x-px, dy = y-py, g = Math.exp(-(dx*dx+dy*dy)/(rad*rad)); this.v[i] += vx*g; this.v[i+1] += vy*g; }); }
-  ripple(px, py, k = 1) { this.e = 1; this.each((x, y, i) => { const dx = x-px, dy = y-py, d = Math.hypot(dx, dy)+.05; this.v[i] += dx/d*k*(1-d*.5); this.v[i+1] += dy/d*k*(1-d*.5); }); }
+  push(px, py, vx, vy, rad = .16) { this.e = 1; vx *= this.give; vy *= this.give; this.each((x, y, i) => { const dx = x-px, dy = y-py, g = Math.exp(-(dx*dx+dy*dy)/(rad*rad)); this.v[i] += vx*g; this.v[i+1] += vy*g; }); }
+  ripple(px, py, k = 1) { this.e = 1; k *= this.give; this.each((x, y, i) => { const dx = x-px, dy = y-py, d = Math.hypot(dx, dy)+.05; this.v[i] += dx/d*k*(1-d*.5); this.v[i+1] += dy/d*k*(1-d*.5); }); }
   grab(id, wx, wy) { const [a, b] = this.local(wx, wy); this.grabs.set(id, { a, b, x: a, y: b }); this.e = 1; }
   drag(id, wx, wy) { const g = this.grabs.get(id); if (g) { const [x, y] = this.local(wx, wy); g.x = x; g.y = y; } }
   release(id) { this.grabs.delete(id); }
-  squash(k) { this.vsy -= k; this.vsx += k*.8; }
+  squash(k) { k *= this.give; this.vsy -= k; this.vsx += k*.8; }
   update(dt) {
-    const steps = Math.max(1, Math.min(4, Math.round(dt*120))), h = dt/steps, n = this.n, w = n+1, u = this.u, v = this.v;
+    const steps = Math.max(1, Math.min(4, Math.round(dt*120))), h = dt/steps, n = this.n, w = n+1, u = this.u, v = this.v, lag = this.lag*this.give, damp = this.damp/this.give, sd = 8/this.give;
     for (let st = 0; st < steps; st++) {
       const ox = this.x, oy = this.y;
       if (this.kpos) { this.vx += ((this.tx-this.x)*this.kpos-this.vx*this.cpos)*h; this.vy += ((this.ty-this.y)*this.kpos-this.vy*this.cpos)*h; }
       this.x += this.vx*h; this.y += this.vy*h;
-      this.vsx += ((1-this.sx)*260-this.vsx*8)*h; this.sx = Math.max(.4, this.sx+this.vsx*h); this.vsy += ((1-this.sy)*260-this.vsy*8)*h; this.sy = Math.max(.4, this.sy+this.vsy*h);
+      this.vsx += ((1-this.sx)*260-this.vsx*sd)*h; this.sx = Math.max(.4, this.sx+this.vsx*h); this.vsy += ((1-this.sy)*260-this.vsy*sd)*h; this.sy = Math.max(.4, this.sy+this.vsy*h);
       this.vrot += ((this.trot-this.rot)*150-this.vrot*7)*h; this.rot += this.vrot*h;
       this.vscl += ((this.tscl-this.scl)*170-this.vscl*13)*h; this.scl = Math.max(.001, this.scl+this.vscl*h);
-      const z = Math.max(20, this.size*this.scl), mx = (this.x-ox)/z*this.lag, my = (this.y-oy)/z*this.lag;
+      const z = Math.max(20, this.size*this.scl), mx = (this.x-ox)/z*lag, my = (this.y-oy)/z*lag;
       if (this.e < 1e-5 && Math.abs(mx)+Math.abs(my) < 1e-4 && !this.grabs.size) continue;
       let en = 0;
       for (let y = 0, i = 0; y <= n; y++) for (let x = 0; x <= n; x++, i += 2) {
         const l = x ? i-2 : i, r = x < n ? i+2 : i, t = y ? i-w*2 : i, b = y < n ? i+w*2 : i;
         const rx = x/n-.5, ry = y/n-.5, wt = (rx*rx+ry*ry)*2.2;
-        v[i] += ((u[l]+u[r]+u[t]+u[b]-4*u[i])*1500-u[i]*this.stiff-v[i]*this.damp)*h; v[i+1] += ((u[l+1]+u[r+1]+u[t+1]+u[b+1]-4*u[i+1])*1500-u[i+1]*this.stiff-v[i+1]*this.damp)*h;
+        v[i] += ((u[l]+u[r]+u[t]+u[b]-4*u[i])*1500-u[i]*this.stiff-v[i]*damp)*h; v[i+1] += ((u[l+1]+u[r+1]+u[t+1]+u[b+1]-4*u[i+1])*1500-u[i+1]*this.stiff-v[i+1]*damp)*h;
         u[i] -= mx*wt; u[i+1] -= my*wt;
       }
       for (const g of this.grabs.values()) {

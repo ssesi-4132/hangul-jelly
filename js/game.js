@@ -26,7 +26,7 @@ const colorOf = it => { let h = 0; const k = [...'가나다라마바사아자차
 
 /* ───────── 저장 ───────── */
 const KEY = 'mallang-hangul-v1';
-const Save = { stars: {}, plays: {}, acc: [], wear: {}, egg: 0, name: '', voice: true, bgm: true, limit: 20 };
+const Save = { stars: {}, plays: {}, acc: [], wear: {}, egg: 0, name: '', voice: true, voiceId: '', rate: .86, pitch: 1.28, bgm: true, limit: 20 };
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o === 'object') for (const k in Save) if (k in o && typeof o[k] === typeof Save[k] && Array.isArray(o[k]) === Array.isArray(Save[k])) Save[k] = o[k]; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Save)); } catch (e) {} Cloud.push(); };
 /* claude.ai에 올린 판에서는 별과 소품을 계정에도 저장한다. 아이 이름과 이름 글자는 보내지 않는다. */
@@ -193,6 +193,7 @@ class WorldMap extends Scene {
 /* ───────── 따라 쓰기 ───────── */
 const TOL = .185, LOOK = .17;
 const PRAISE = ['우와, 정말 잘했어!', '최고야!', '멋지다, 짝짝짝!', '대단해!', '말랑말랑 예쁘게 썼네!', '와, 해냈다!', '반짝반짝 빛나!'];
+const WRITE_GIVE = .78;                              // 쓰는 동안의 말랑함 (1이면 다른 젤리와 같다). 다 쓰고 튀어나오면 1로 돌아간다
 class Play extends Scene {
   constructor(w, i) { super(); this.w = w; this.i = i; this.item = w.list[i]; this.seq = [...this.item]; this.si = 0; this.done = []; this.th = TH[w.th]; this.lvl = Math.min(2, Save.stars[this.item] || 0); this.mat = this.lvl; this.multi = this.seq.length > 1; this.eggB = new Body(64, 6); this.noteI = 0; }
   enter() { show('bBack', 'bSay'); Art.get('egg'); const inf = Art.info(this.item), wd = Art.WORDS.find(k => k[0] === this.item); this.info = this.multi ? { sound: this.item, word: this.item, art: wd ? wd[1] : '', say: this.item+'!' } : inf; if (this.info.art) Art.get(this.info.art); this.layout(); this.setup(this.seq[0]); this.after(.75, () => { Sound.say(this.multi ? this.item+'! '+this.seq[0] : this.info.sound); }); }
@@ -204,7 +205,7 @@ class Play extends Scene {
   setup(ch) {
     this.ch = ch; const g = this.g = Hangul.glyph(ch); this.col = this.multi ? J[(J.indexOf(colorOf(this.item))+this.si*2)%9] : colorOf(this.item);
     this.glow = this.col[0].map((v, i) => v*.5+this.col[2][i]*.5); const src = letterField(ch, 256); this.mould = { n: 256, data: new Float32Array(src.data), gen: -1 }; if (this.fill) R.freeTex(this.fill.tex); this.fill = new Field(256);
-    this.slab = new Body(this.size, 14); this.slab.kpos = 120; this.slab.cpos = 13; this.slab.place(this.cx, -this.size*.8); this.slab.ty = this.cy; this.slab.tx = this.cx; this.jelly = new Body(this.size, 14); this.jelly.stiff = 300; copyPose(this.jelly, this.slab);
+    this.slab = new Body(this.size, 14); this.slab.kpos = 120; this.slab.cpos = 13; this.slab.place(this.cx, -this.size*.8); this.slab.ty = this.cy; this.slab.tx = this.cx; this.jelly = new Body(this.size, 14); this.jelly.stiff = 300; this.slab.give = this.jelly.give = WRITE_GIVE; copyPose(this.jelly, this.slab);
     this.free = false; this.lift = 0; this.flash = 0; this.faceOn = 0; this.k = -1; this.base = 0; this.clock = 0; this.head = [0,0]; this.headR = 0; this.headV = 0; this.hs = [0,0]; this.trace = null; this.idle = this.lvl ? 0 : 1.6; this.state = 'in'; this.active = 0; this.wob = 0; this.eat = 0; Sound.fx.whoosh();
     this.after(.42, () => { this.slab.squash(2.5); this.slab.ripple(.5,.5,1.3); Sound.fx.squish(1.2); }); this.after(.7, () => { this.state = 'trace'; this.startStroke(0); });
   }
@@ -252,7 +253,7 @@ class Play extends Scene {
     this.state = 'pop'; const last = this.si === this.seq.length-1, je = this.jelly, sl = this.slab; Sound.fx.pull(); this.after(.05, () => { sl.tscl = .95; });
     for (let i = 0; i < 6; i++) this.after(.06+i*.07, () => { je.ripple(rnd(.2,.8), rnd(.2,.8), 1.5); sl.ripple(.5,.5,.7); });
     this.after(.52, () => {                                                                                      // 뽁! 틀에서 튀어나온다
-      this.free = true; je.kpos = 130; je.cpos = 12; je.damp = 3.2; je.stiff = 170; je.lag = .5; je.tx = this.cx; je.ty = this.cy-14; je.vscl = 3.4; je.tscl = 1.06; this.flash = 1; Sound.fx.plop(); je.ripple(.5,.5,4.4); ring(this.cx, this.cy, WHITE, this.size*.4); burst(this.cx, this.cy, 34, [this.col[0], this.col[0], this.col[2]], { v: 820, s: 22, up: 260, life: 1.1 }); sl.kpos = 60; sl.cpos = 7; sl.ty = H+this.size*1.1; sl.trot = rnd(-.25,.25); });
+      this.free = true; je.give = 1; je.kpos = 130; je.cpos = 12; je.damp = 3.2; je.stiff = 170; je.lag = .5; je.tx = this.cx; je.ty = this.cy-14; je.vscl = 3.4; je.tscl = 1.06; this.flash = 1; Sound.fx.plop(); je.ripple(.5,.5,4.4); ring(this.cx, this.cy, WHITE, this.size*.4); burst(this.cx, this.cy, 34, [this.col[0], this.col[0], this.col[2]], { v: 820, s: 22, up: 260, life: 1.1 }); sl.kpos = 60; sl.cpos = 7; sl.ty = H+this.size*1.1; sl.trot = rnd(-.25,.25); });
     this.after(.72, () => { this.faceOn = .01; if (last) { confetti(); Sound.fx.fanfare(); } else Sound.fx.sparkle(); });
     this.after(.98, () => { this.jump(je, 1); Sound.say(this.multi ? this.ch : this.info.sound); });
     if (!last) { this.after(1.75, () => { const f = new Friend(this.ch, this.size, 10); f.col = this.col; f.mat = this.mat; copyPose(f.b, je); f.b.x = je.x; f.b.y = je.y; f.b.kpos = 80; f.b.cpos = 12; const [x, y] = this.slotPos(this.si); f.b.tx = x; f.b.ty = y; f.b.tscl = this.slotZ/this.size; this.done.push({ b: f.b, f }); Sound.fx.whoosh(); this.si++; this.setup(this.seq[this.si]); }); return; }
@@ -376,7 +377,7 @@ class Yard extends Scene {
 /* ───────── 쉬는 시간 ───────── */
 class Rest extends Scene {
   constructor() { super(); this.th = TH.rest; }
-  enter() { resting = true; this.fs = [...'말랑이'].map((c, i) => { const f = new Friend(c, 100, 10); f.col = J[[8,6,4][i]]; f.mood = 3; return f; }); this.layout(); Sound.bgm = false; Sound.fx.sleepy(); this.after(1.2, () => Sound.say(callName()+'말랑이가 졸리대. 우리 눈도 쉬고, 조금 있다 또 놀자!', { rate: .8, pitch: 1.1 })); show('bParent'); }
+  enter() { resting = true; this.fs = [...'말랑이'].map((c, i) => { const f = new Friend(c, 100, 10); f.col = J[[8,6,4][i]]; f.mood = 3; return f; }); this.layout(); Sound.bgm = false; Sound.fx.sleepy(); this.after(1.2, () => Sound.say(callName()+'말랑이가 졸리대. 우리 눈도 쉬고, 조금 있다 또 놀자!', { rate: .93, pitch: .86 })); show('bParent'); }
   layout() { const z = Math.min(W*.24, H*.34); this.fs.forEach((f, i) => { f.b.size = z; f.b.place(W/2+(i-1)*z*1.12, H*.45); }); clearLabels(); const d = label('코~ 말랑이가 자요', W/2, H*.75, Math.min(48, W*.07)); d.style.color = '#fff'; const e = label('부모님: 오른쪽 위 단추를 꾹 누르면 더 놀 수 있어요', W/2, H*.83, Math.min(21, W*.034)); e.style.color = '#e6e2ff'; }
   update(dt) { this.fs.forEach((f, i) => { f.b.ty = H*.45+Math.sin(T*1.1-i*.6)*7; f.b.update(dt); f.b.sy = 1+Math.sin(T*1.1-i*.6)*.035; }); if (Math.random() < dt*1.4) spawn(W*.5+rnd(-W*.3,W*.3), H*.35, { type: 6, s: rnd(10,26), g: -60, col: [.8,.85,1], life: 3, vr: 0, rot: 0 }); }
   draw() { drawBg(this.th); for (const f of this.fs) f.drawShadow(this.th); for (const f of this.fs) f.draw(); }
@@ -392,15 +393,30 @@ class Rest extends Scene {
   b.addEventListener('keydown', e => { if (e.key === 'Enter') openPanel(); }); }
 const panel = $('#panel'), seg = $('#pLimit');
 for (const [v, t] of [[10,'10분'],[20,'20분'],[30,'30분'],[0,'없음']]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.v = v; b.setAttribute('role', 'radio'); b.onclick = () => { Save.limit = v; save(); segPaint(); }; seg.append(b); }
+/* 목소리 고르기: 바꾸면 바로 들려준다 */
+const RATES = [[.68,'느리게'],[.86,'조금 느리게'],[1,'보통'],[1.15,'빠르게']], PITCHES = [[.85,'낮게'],[1,'보통'],[1.28,'높게'],[1.6,'아주 높게']];
+const near = (L, v) => L.reduce((a, b) => Math.abs(b[0]-v) < Math.abs(a[0]-v) ? b : a)[0];
+Save.rate = near(RATES, Save.rate); Save.pitch = near(PITCHES, Save.pitch);
+const tune = () => Sound.tune(Save.voiceId, Save.rate, Save.pitch), tryVoice = () => Sound.say('가, 나, 다! 참 잘했어요!');
+const voiceName = v => v.name.replace(/^Microsoft\s+/, '').replace(/\s*-\s*Korean.*$/i, '').replace(/\s*\((Korean|한국어)[^)]*\)+/i, '').replace(/^Yuna\b/, '유나').replace(/\(?Premium\)?/i, '(프리미엄)').replace(/\(?Enhanced\)?/i, '(고품질)').trim() || v.name;
+function voicePaint() {
+  const L = Sound.voices, s = $('#pWho'); s.textContent = ''; s.add(new Option('자동으로 고르기', '')); for (const v of L) s.add(new Option(voiceName(v), v.voiceURI)); s.value = L.some(v => v.voiceURI === Save.voiceId) ? Save.voiceId : '';
+  $('#pVoiceBox').hidden = !$('#pVoice').checked || !L.length; $('#pWhoTip').textContent = L.length > 1 ? '고르면 바로 들려줘요.' : '이 기기에는 한국어 음성이 하나예요. 높이와 빠르기로 느낌을 바꿔 보세요.';
+  $('#pVoiceTip').textContent = L.length ? '글자와 낱말을 소리 내어 읽어요.' : '한국어 목소리가 아직 없어요. iPad 설정 → 손쉬운 사용 → 말하기에서 한국어 음성을 받아 주세요.';
+  for (const [id, k] of [['#pRate','rate'],['#pPitch','pitch']]) for (const b of $(id).children) b.setAttribute('aria-checked', +b.dataset.v === Save[k]);
+}
+for (const [id, k, L] of [['#pRate','rate',RATES],['#pPitch','pitch',PITCHES]]) for (const [v, t] of L) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.v = v; b.setAttribute('role', 'radio'); b.onclick = () => { Save[k] = v; save(); tune(); voicePaint(); tryVoice(); }; $(id).append(b); }
+$('#pWho').onchange = e => { Save.voiceId = e.target.value; save(); tune(); tryVoice(); }; $('#pTry').onclick = tryVoice;
+if (window.speechSynthesis) speechSynthesis.addEventListener?.('voiceschanged', () => { if (!panel.hidden && document.activeElement !== $('#pWho')) voicePaint(); });
 const segPaint = () => { for (const b of seg.children) b.setAttribute('aria-checked', +b.dataset.v === Save.limit); };
 function openPanel() {
-  $('#pName').value = name0 = Save.name; $('#pVoice').checked = Save.voice; $('#pBgm').checked = Save.bgm; segPaint(); $('#pVoiceTip').textContent = Sound.hasKorean ? '글자와 낱말을 소리 내어 읽어요.' : '한국어 목소리가 아직 없어요. iPad 설정 → 손쉬운 사용 → 말하기에서 한국어 음성을 받아 주세요.'; resetArm = false; $('#pReset').textContent = '기록 모두 지우기';
+  $('#pName').value = name0 = Save.name; $('#pVoice').checked = Save.voice; $('#pBgm').checked = Save.bgm; segPaint(); voicePaint(); resetArm = false; $('#pReset').textContent = '기록 모두 지우기';
   const box = $('#pProg'); box.textContent = ''; for (const w of WORLDS.slice(0,3)) { const d = document.createElement('div'); for (const c of w.list) { const i = document.createElement('i'), n = Save.stars[c] || 0; i.textContent = c; i.dataset.s = '★'.repeat(n); if (n) i.className = 'd'; i.title = `${Save.plays[c] || 0}번 썼어요`; d.append(i); } box.append(d); } panel.hidden = false;
 }
 let resetArm = false, name0 = '';
 const readName = () => { Save.name = [...$('#pName').value.trim()].filter(Hangul.isHangul).join(''); }; $('#pName').addEventListener('input', () => { readName(); save(); });
 function closePanel() { readName(); const ch = name0 !== Save.name; Save.voice = Sound.voice = $('#pVoice').checked; Save.bgm = $('#pBgm').checked; if (!resting) Sound.bgm = Save.bgm; save(); $('#pName').blur(); panel.hidden = true; scrollTo(0, 0); if (resting) return go(() => new Home()); if (scene instanceof Home || (scene instanceof WorldMap && (ch || resetArm === 2))) setScene(scene instanceof Home ? new Home() : new WorldMap(scene.w)); }
-$('#pVoice').onchange = e => { Sound.voice = e.target.checked; }; $('#pBgm').onchange = e => { Sound.bgm = e.target.checked; };
+$('#pVoice').onchange = e => { Save.voice = Sound.voice = e.target.checked; save(); voicePaint(); }; $('#pBgm').onchange = e => { Sound.bgm = e.target.checked; };
 $('#pDone').onclick = $('#pClose').onclick = closePanel; panel.querySelector('form').onsubmit = e => { e.preventDefault(); $('#pName').blur(); };
 $('#pReset').onclick = e => { if (!resetArm) { resetArm = true; e.target.textContent = '한 번 더 누르면 지워져요'; return; } Object.assign(Save, { stars: {}, plays: {}, acc: [], wear: {}, egg: 0 }); save(); openPanel(); resetArm = 2; e.target.textContent = '지웠어요'; };
 
@@ -432,7 +448,7 @@ function loop(t) {
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { for (const p of [...pts.values()]) end({ pointerId: p.id }); Sound.suspend(); } else if (started) Sound.resume(); });
 addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
-Sound.voice = Save.voice; Sound.bgm = Save.bgm;
+Sound.voice = Save.voice; Sound.bgm = Save.bgm; tune();
 if (!R.init(cv)) { const d = document.createElement('p'); d.textContent = '이 기기에서는 젤리를 그릴 수 없어요. iPadOS 15 이상 Safari에서 열어 주세요.'; d.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center'; document.body.append(d); }
 else { fit(); setScene(new Home()); requestAnimationFrame(t => { prev = t; loop(t); }); Cloud.init(); }
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && self === top && $('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});

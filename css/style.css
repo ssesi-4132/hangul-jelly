@@ -59,6 +59,9 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 .sw:checked{background:#1fc99a}.sw:checked::after{transform:translateX(30px)}
 .seg{display:flex;background:#f6e6e4;border-radius:22px;padding:4px;flex:none}
 .seg button{border:0;background:none;font:inherit;font-size:16px;color:var(--ink);min-width:52px;height:44px;padding:0 10px;border-radius:18px}.seg button[aria-checked=true]{background:#fff;font-weight:700;box-shadow:0 3px 8px -2px rgb(90 36 54/.3)}
+.who{display:flex;gap:8px;flex:none;max-width:100%}
+#pWho{font:inherit;font-size:17px;color:var(--ink);width:190px;min-width:0;height:48px;padding:0 10px;border:3px solid #ffc4d3;border-radius:20px;background:#fff}
+#pTry{border:0;font:inherit;font-size:16px;font-weight:700;color:var(--ink);background:#ffe3ea;height:48px;padding:0 16px;border-radius:20px;white-space:nowrap;cursor:pointer}
 #pProg{display:grid;gap:8px;margin-top:12px}
 #pProg div{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:6px}
 #pProg i{font:400 20px/1 Jua,sans-serif;text-align:center;padding:8px 0 6px;border-radius:14px;background:#f6ecea;color:#b99ca4}

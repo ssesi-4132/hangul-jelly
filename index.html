@@ -36,6 +36,11 @@
     <header><h2>부모님 설정</h2><button type="button" id="pClose" class="x" aria-label="닫기"><svg viewBox="0 0 48 48"><path d="M13 13l22 22M35 13 13 35"/></svg></button></header>
     <label class="row" for="pName"><span><b>아이 이름</b><small>이름을 불러 칭찬하고, 낱말 놀이에서 이름 쓰기가 열려요. 이 기기에만 저장돼요.</small></span><input id="pName" maxlength="5" placeholder="한글로 입력" enterkeyhint="done"></label>
     <label class="row" for="pVoice"><span><b>목소리</b><small id="pVoiceTip">글자와 낱말을 소리 내어 읽어요.</small></span><input id="pVoice" type="checkbox" class="sw"></label>
+    <div id="pVoiceBox">
+      <div class="row"><span><b>누구 목소리</b><small id="pWhoTip"></small></span><div class="who"><select id="pWho" aria-label="누구 목소리"></select><button type="button" id="pTry">들어 보기</button></div></div>
+      <div class="row"><span><b>목소리 높이</b></span><div class="seg" id="pPitch" role="radiogroup" aria-label="목소리 높이"></div></div>
+      <div class="row"><span><b>말 빠르기</b></span><div class="seg" id="pRate" role="radiogroup" aria-label="말 빠르기"></div></div>
+    </div>
     <label class="row" for="pBgm"><span><b>배경음악</b><small>작게 깔리는 마림바 연주예요.</small></span><input id="pBgm" type="checkbox" class="sw"></label>
     <div class="row"><span><b>쉬는 시간</b><small>이만큼 놀면 말랑이가 잠들어요. 쓰던 글자는 끝까지 마치게 해요.</small></span><div class="seg" id="pLimit" role="radiogroup" aria-label="쉬는 시간"></div></div>
     <div class="row col"><span><b>글자별 연습</b><small>별 하나는 안내 많이, 둘은 안내 조금, 셋은 혼자 쓰기까지 마쳤다는 뜻이에요.</small></span><div id="pProg"></div></div>

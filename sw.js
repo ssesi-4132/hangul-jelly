@@ -1,6 +1,6 @@
 // 오프라인에서도 열리게 하는 서비스 워커.
 // 앱을 고친 뒤 올릴 때는 VERSION 숫자를 올려야 iPad가 새 버전을 확실히 받아요.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'mallang-hangul-' + VERSION;
 const APP_FILES = ['./', './index.html', './css/style.css', './js/hangul.js', './js/gl.js', './js/jelly.js', './js/audio.js', './js/art.js', './js/game.js',
   './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];

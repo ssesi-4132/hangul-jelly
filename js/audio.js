@@ -66,19 +66,21 @@ const Sound = (() => {
   };
 
   /* 목소리 */
-  const pickVoice = () => { try { const a = speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)); koVoice = a.find(v => /yuna|유나|premium|enhanced|sora|sun-?hi|heami/i.test(v.name)) || a[0] || null; } catch (e) {} };
+  let voiceId = '', baseRate = .86, basePitch = 1.28;
+  const koList = () => { try { return speechSynthesis.getVoices().filter(v => /^ko/i.test(v.lang)); } catch (e) { return []; } };
+  const pickVoice = () => { try { const a = koList(); koVoice = (voiceId && a.find(v => v.voiceURI === voiceId)) || a.find(v => /yuna|유나|premium|enhanced|sora|sun-?hi|heami/i.test(v.name)) || a[0] || null; } catch (e) {} };
   if (window.speechSynthesis) { pickVoice(); speechSynthesis.addEventListener?.('voiceschanged', pickVoice); }
   let sayTok = 0, hold = null, unlocked = false;
   /* iPad Safari는 손을 뗄 때(touchend/click)만 소리와 목소리를 허락한다 */
   function unlock() { start(); if (unlocked || !window.speechSynthesis) return; unlocked = true; try { if (!speechSynthesis.speaking && !speechSynthesis.pending) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; u.lang = 'ko-KR'; speechSynthesis.speak(u); } } catch (e) {} }
-  function say(text, { rate = .86, pitch = 1.28, cut = true } = {}) {
+  function say(text, { rate = 1, pitch = 1, cut = true } = {}) {
     if (!voiceOn || !window.speechSynthesis || !text) return Promise.resolve();
     return new Promise(res => {
       try {
         const tok = ++sayTok, busy = speechSynthesis.speaking || speechSynthesis.pending; if (cut && busy) speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = rate; u.pitch = pitch; u.volume = 1;
+        const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; if (koVoice) u.voice = koVoice; u.rate = baseRate*rate; u.pitch = Math.min(2, basePitch*pitch); u.volume = 1;
         const done = () => { if (tok === sayTok && music) music.gain.setTargetAtTime(bgmOn ? .34 : 0, ac.currentTime, .2); res(); };
-        u.onend = u.onerror = done; setTimeout(done, 1200+text.length*320);
+        u.onend = u.onerror = done; setTimeout(done, 1200+text.length*275/(baseRate*rate));
         if (music) music.gain.setTargetAtTime(bgmOn ? .13 : 0, ac.currentTime, .05);
         hold = u; if (cut && busy) setTimeout(() => { if (tok === sayTok && voiceOn) speechSynthesis.speak(u); }, 70); else speechSynthesis.speak(u);   // 취소 직후 바로 말하면 Safari가 삼킨다
       } catch (e) { res(); }
@@ -86,6 +88,7 @@ const Sound = (() => {
   }
   return { start, unlock, fx, say, hush() { try { speechSynthesis.cancel(); } catch (e) {} },
     suspend() { if (ac) ac.suspend().catch(() => {}); try { speechSynthesis.cancel(); } catch (e) {} }, resume() { if (ac) ac.resume().catch(() => {}); },
+    get voices() { return koList(); }, tune(id, rate, pitch) { voiceId = id; baseRate = rate; basePitch = pitch; pickVoice(); },
     get hasKorean() { pickVoice(); return !!koVoice; },
     set bgm(v) { bgmOn = v; if (music) music.gain.setTargetAtTime(v ? .34 : 0, ac.currentTime, .1); }, set voice(v) { voiceOn = v; if (!v) this.hush(); } };
 })();
