@@ -26,10 +26,10 @@ const colorOf = it => { let h = 0; const k = [...'가나다라마바사아자차
 
 /* ───────── 저장 ───────── */
 const KEY = 'mallang-hangul-v1';
-const Save = { stars: {}, plays: {}, acc: [], wear: {}, egg: 0, name: '', voice: true, voiceId: '', rate: .86, pitch: 1.28, bgm: true, limit: 20 };
+const Save = { stars: {}, plays: {}, acc: [], wear: {}, egg: 0, name: '', words: [], voice: true, voiceId: '', rate: .86, pitch: 1.28, bgm: true, limit: 20 };
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o === 'object') for (const k in Save) if (k in o && typeof o[k] === typeof Save[k] && Array.isArray(o[k]) === Array.isArray(Save[k])) Save[k] = o[k]; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Save)); } catch (e) {} Cloud.push(); };
-/* claude.ai에 올린 판에서는 별과 소품을 계정에도 저장한다. 아이 이름과 이름 글자는 보내지 않는다. */
+/* claude.ai에 올린 판에서는 별과 소품을 계정에도 저장한다. 아이 이름과 직접 넣은 낱말은 보내지 않는다. */
 const Cloud = { ref: null, busy: false, again: false,
   known: k => WORLDS.slice(0,3).some(w => w.list.includes(k)) || Art.WORDS.some(w => w[0] === k),
   pack() { const f = o => Object.fromEntries(Object.entries(o).filter(([k]) => Cloud.known(k))); return { v: 1, stars: f(Save.stars), plays: f(Save.plays), wear: f(Save.wear), acc: Save.acc, egg: Save.egg }; },
@@ -37,7 +37,9 @@ const Cloud = { ref: null, busy: false, again: false,
   async push() { if (!this.ref) return; if (this.busy) { this.again = true; return; } this.busy = true; try { await this.ref.set(this.pack()); } catch (e) {} this.busy = false; if (this.again) { this.again = false; this.push(); } },
   async init(tries = 3) { try { const c = window.claude; if (!c || !c.use) return; const [db, us] = await Promise.all([c.use('db'), c.use('user')]); if (!db || !us) return; const id = await us.id(); if (!id) return; const ref = db.doc('data/users/'+id+'/progress'), s = await ref.get(); if (s.metadata && s.metadata.fromCache) { if (tries > 1) setTimeout(() => this.init(tries-1), 8000); return; } if (s.exists) this.merge(s.data()); this.ref = ref; save(); if (scene instanceof Home && !wipe.on && panel.hidden) setScene(new Home()); } catch (e) {} } };
 const nameOk = () => [...Save.name].filter(Hangul.isHangul).join('');
-function wordList() { const n = nameOk(), a = Art.WORDS.map(w => w[0]); WORLDS[3].list = n ? [n, ...a.filter(w => w !== n)] : a; }
+const WORD_LEN = 5, WORD_MAX = 20, cleanWord = s => typeof s === 'string' ? [...s.normalize('NFC')].filter(Hangul.isHangul).join('') : '';
+Save.words = [...new Set(Save.words.map(cleanWord))].filter(w => w && w.length <= WORD_LEN).slice(0, WORD_MAX);
+function wordList() { const n = nameOk(); WORLDS[3].list = [...new Set([...(n ? [n] : []), ...Save.words, ...Art.WORDS.map(w => w[0])])]; }
 const callName = () => { const n = nameOk(); if (!n) return ''; const g = n.length >= 3 ? n.slice(1) : n; return g+(Hangul.hasJong(g.at(-1)) ? '아' : '야')+', '; };
 
 /* ───────── 알갱이 ───────── */
@@ -70,8 +72,8 @@ for (const id of ['bBack','bParent','bSay','bYard','bAgain','bNext']) {
   for (const ev of ['pointerup','pointercancel','pointerleave']) b.addEventListener(ev, () => b.classList.remove('press'));
   if (id !== 'bParent') b.addEventListener('click', () => { if (!wipe.on) { Sound.fx.pop(1); onBtn(id); } });
 }
-const show = (...ids) => { for (const k in btn) btn[k].classList.toggle('on', ids.includes(k)); };
-function label(html, x, y, size, cls = '') { const d = document.createElement('div'); d.className = 'lb '+cls; const s = document.createElement('span'); s.innerHTML = html; d.append(s); d.style.fontSize = size+'px'; d.style.transform = `translate(${x}px,${y}px)`; $('#labels').append(d); return d; }
+const show = (...ids) => { if (ids.includes('bYard')) btn.bYard.classList.toggle('aside', ids.includes('bNext')); for (const k in btn) btn[k].classList.toggle('on', ids.includes(k)); };
+function label(html, x, y, size, cls = '') { const d = document.createElement('div'); d.className = 'lb '+cls; const s = document.createElement('span'); s.innerHTML = cls === 'word' ? `<i aria-hidden="true">${html}</i><b>${html}</b>` : html; d.append(s); d.style.fontSize = size+'px'; d.style.transform = `translate(${x}px,${y}px)`; $('#labels').append(d); return d; }
 const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), clearLabels = () => { $('#labels').textContent = ''; };
 const hand = { el: $('#hand'), a: 0, on: false, x: 0, y: 0, p: 0, draw() { this.a += ((this.on ? 1 : 0)-this.a)*.16; this.el.style.opacity = this.a < .02 ? 0 : this.a; this.el.style.transform = `translate(${this.x-24}px,${this.y-6}px) scale(${1-.1*this.p})`; this.on = false; } };
 let tipTimer; function tip(t, ms = 3800) { const e = $('#tipbar'); e.textContent = t; e.classList.add('on'); clearTimeout(tipTimer); tipTimer = setTimeout(() => e.classList.remove('on'), ms); }
@@ -115,6 +117,7 @@ function friends(max) {
 }
 class Mochi { constructor(id) { this.id = id; this.b = new Body(90, 7); this.b.stiff = 170; } wear() {} draw() { drawArt(this.b, this.id); } drawShadow(th) { const a = Art.get(this.id), b = this.b; if (a.ready) R.shadow(b, { tex: a.tex, r: a.r, soft: .05, alpha: .36, d: th.dark, off: [2, b.size*.06] }); } hit(x, y) { return inSlab(this.b, x, y); } }
 /* ───────── 홈 ───────── */
+let greeted = false;
 class Home extends Scene {
   constructor() { super(); this.th = TH.home; }
   enter() {
@@ -123,7 +126,7 @@ class Home extends Scene {
     const got = friends(7); this.any = got.length; this.pals = [...got]; for (let i = 1; this.pals.length < 4; i++) this.pals.push(new Mochi('mochi'+i)); for (const f of this.pals) f.hop = rnd(0,3);
     show('bParent', ...(got.length ? ['bYard'] : [])); this.layout(); this.after(.9, () => this.greet());
   }
-  greet() { if (started && !this.said) { this.said = 1; Sound.say(callName()+'말랑한글 놀자!'); } }
+  greet() { if (started && !greeted) { greeted = true; Sound.say(callName()+'말랑한글 놀자!'); } }                 // 앱을 켰을 때 한 번만
   layout() {
     const land = W > H*1.05, ts = Math.min(W*(land ? .17 : .215), H*(land ? .235 : .17)); this.ts = ts;
     this.title.forEach((f, i) => { f.b.size = ts; f.b.place(W/2+(i-1.5)*ts*1.04, H*(land ? .185 : .15)); });
@@ -192,7 +195,6 @@ class WorldMap extends Scene {
 
 /* ───────── 따라 쓰기 ───────── */
 const TOL = .185, LOOK = .17;
-const PRAISE = ['우와, 정말 잘했어!', '최고야!', '멋지다, 짝짝짝!', '대단해!', '말랑말랑 예쁘게 썼네!', '와, 해냈다!', '반짝반짝 빛나!'];
 const WRITE_GIVE = .78;                              // 쓰는 동안의 말랑함 (1이면 다른 젤리와 같다). 다 쓰고 튀어나오면 1로 돌아간다
 class Play extends Scene {
   constructor(w, i) { super(); this.w = w; this.i = i; this.item = w.list[i]; this.seq = [...this.item]; this.si = 0; this.done = []; this.th = TH[w.th]; this.lvl = Math.min(2, Save.stars[this.item] || 0); this.mat = this.lvl; this.multi = this.seq.length > 1; this.eggB = new Body(64, 6); this.noteI = 0; }
@@ -280,7 +282,7 @@ class Play extends Scene {
   award() {
     const it = this.item, was = Save.stars[it] || 0; Save.stars[it] = Math.min(3, was+1); Save.plays[it] = (Save.plays[it] || 0)+1; Save.egg++; save(); const [x0, y0] = this.multi ? [W*.35, H*.4] : [this.jelly.x, this.jelly.y];
     for (let i = 0; i < 3; i++) flyStar(x0+rnd(-60,60), y0+rnd(-60,60), [this.eggB.x, this.eggB.y], () => { Sound.fx.chime(i); this.eggB.squash(3.5); this.eggB.ripple(.5,.5,2); burst(this.eggB.x, this.eggB.y, 8, STAR, { s: 8, v: 220 }); if (i === 2) { this.eggN = Save.egg; } }, i*.16);
-    this.after(.9, () => Sound.say(callName()+pick(PRAISE), { cut: false })); this.after(1.5, () => { show('bBack', 'bSay', 'bAgain', 'bNext'); });
+    this.after(1.5, () => { show('bBack', 'bSay', 'bAgain', 'bNext'); });
   }
   draw() {
     const th = this.th, sl = this.slab, je = this.jelly, g = this.g; drawBg(th); const z = sl.size*sl.scl; if (sl.y < H+sl.size) { R.soft(sl.x+z*.015, sl.y+z*.085, z*.80, z*.80, th.dark, .55, sl.rot);
@@ -410,12 +412,24 @@ $('#pWho').onchange = e => { Save.voiceId = e.target.value; save(); tune(); tryV
 if (window.speechSynthesis) speechSynthesis.addEventListener?.('voiceschanged', () => { if (!panel.hidden && document.activeElement !== $('#pWho')) voicePaint(); });
 const segPaint = () => { for (const b of seg.children) b.setAttribute('aria-checked', +b.dataset.v === Save.limit); };
 function openPanel() {
-  $('#pName').value = name0 = Save.name; $('#pVoice').checked = Save.voice; $('#pBgm').checked = Save.bgm; segPaint(); voicePaint(); resetArm = false; $('#pReset').textContent = '기록 모두 지우기';
+  $('#pName').value = name0 = Save.name; $('#pVoice').checked = Save.voice; $('#pBgm').checked = Save.bgm; segPaint(); voicePaint(); words0 = Save.words.join(); $('#pWord').value = ''; wordsPaint(); resetArm = false; $('#pReset').textContent = '기록 모두 지우기';
   const box = $('#pProg'); box.textContent = ''; for (const w of WORLDS.slice(0,3)) { const d = document.createElement('div'); for (const c of w.list) { const i = document.createElement('i'), n = Save.stars[c] || 0; i.textContent = c; i.dataset.s = '★'.repeat(n); if (n) i.className = 'd'; i.title = `${Save.plays[c] || 0}번 썼어요`; d.append(i); } box.append(d); } panel.hidden = false;
 }
-let resetArm = false, name0 = '';
+let resetArm = false, name0 = '', words0 = '';
+/* 낱말 직접 넣기 */
+function wordsPaint(msg) {
+  const box = $('#pWords'); box.textContent = ''; for (const w of Save.words) { const b = document.createElement('button'); b.type = 'button'; b.textContent = w; b.setAttribute('aria-label', w+' 빼기'); b.onclick = () => { Save.words = Save.words.filter(x => x !== w); save(); wordsPaint(`'${w}' 낱말을 뺐어요.`); }; box.append(b); }
+  $('#pWordTip').textContent = msg || (Save.words.length ? '낱말을 누르면 빠져요.' : `한글 ${WORD_LEN}글자까지, ${WORD_MAX}개까지 넣을 수 있어요. 낱말 놀이 맨 앞에 나와요.`);
+}
+function addWord() {
+  const el = $('#pWord'), raw = el.value.replace(/\s+/g, ''), w = cleanWord(raw); if (!raw) return;
+  if (!w || w !== raw.normalize('NFC')) return wordsPaint('완성된 한글만 넣을 수 있어요.'); if (w.length > WORD_LEN) return wordsPaint(`${WORD_LEN}글자까지만 넣을 수 있어요.`);
+  if (Save.words.includes(w) || w === nameOk() || Art.WORDS.some(k => k[0] === w)) return wordsPaint(`'${w}' 낱말은 이미 있어요.`); if (Save.words.length >= WORD_MAX) return wordsPaint(`${WORD_MAX}개까지만 넣을 수 있어요. 하나를 빼고 넣어 주세요.`);
+  Save.words.push(w); save(); el.value = ''; wordsPaint(`'${w}' 낱말을 넣었어요.`);
+}
+$('#pWordAdd').onclick = addWord; for (const id of ['#pWord','#pName']) $(id).addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return; e.preventDefault(); id === '#pWord' ? addWord() : e.target.blur(); });
 const readName = () => { Save.name = [...$('#pName').value.trim()].filter(Hangul.isHangul).join(''); }; $('#pName').addEventListener('input', () => { readName(); save(); });
-function closePanel() { readName(); const ch = name0 !== Save.name; Save.voice = Sound.voice = $('#pVoice').checked; Save.bgm = $('#pBgm').checked; if (!resting) Sound.bgm = Save.bgm; save(); $('#pName').blur(); panel.hidden = true; scrollTo(0, 0); if (resting) return go(() => new Home()); if (scene instanceof Home || (scene instanceof WorldMap && (ch || resetArm === 2))) setScene(scene instanceof Home ? new Home() : new WorldMap(scene.w)); }
+function closePanel() { readName(); addWord(); const ch = name0 !== Save.name || words0 !== Save.words.join(); Save.voice = Sound.voice = $('#pVoice').checked; Save.bgm = $('#pBgm').checked; if (!resting) Sound.bgm = Save.bgm; save(); $('#pName').blur(); $('#pWord').blur(); panel.hidden = true; scrollTo(0, 0); if (resting) return go(() => new Home()); if (scene instanceof Home || (scene instanceof WorldMap && (ch || resetArm === 2))) setScene(scene instanceof Home ? new Home() : new WorldMap(scene.w)); }
 $('#pVoice').onchange = e => { Save.voice = Sound.voice = e.target.checked; save(); voicePaint(); }; $('#pBgm').onchange = e => { Sound.bgm = e.target.checked; };
 $('#pDone').onclick = $('#pClose').onclick = closePanel; panel.querySelector('form').onsubmit = e => { e.preventDefault(); $('#pName').blur(); };
 $('#pReset').onclick = e => { if (!resetArm) { resetArm = true; e.target.textContent = '한 번 더 누르면 지워져요'; return; } Object.assign(Save, { stars: {}, plays: {}, acc: [], wear: {}, egg: 0 }); save(); openPanel(); resetArm = 2; e.target.textContent = '지웠어요'; };

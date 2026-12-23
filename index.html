@@ -34,7 +34,8 @@
 <section id="panel" hidden aria-label="부모님 설정">
   <form class="sheet" autocomplete="off">
     <header><h2>부모님 설정</h2><button type="button" id="pClose" class="x" aria-label="닫기"><svg viewBox="0 0 48 48"><path d="M13 13l22 22M35 13 13 35"/></svg></button></header>
-    <label class="row" for="pName"><span><b>아이 이름</b><small>이름을 불러 칭찬하고, 낱말 놀이에서 이름 쓰기가 열려요. 이 기기에만 저장돼요.</small></span><input id="pName" maxlength="5" placeholder="한글로 입력" enterkeyhint="done"></label>
+    <label class="row" for="pName"><span><b>아이 이름</b><small>낱말 놀이에서 이름 쓰기가 열리고, 앱을 켤 때 한 번 불러 줘요. 이 기기에만 저장돼요.</small></span><input id="pName" maxlength="5" placeholder="한글로 입력" enterkeyhint="done"></label>
+    <div class="row col"><div class="wordin"><label for="pWord"><b>낱말 넣기</b><small id="pWordTip" role="status"></small></label><div class="who"><input id="pWord" maxlength="10" placeholder="예: 기차" autocapitalize="off" autocorrect="off" enterkeyhint="done"><button type="button" id="pWordAdd">넣기</button></div></div><div id="pWords"></div></div>
     <label class="row" for="pVoice"><span><b>목소리</b><small id="pVoiceTip">글자와 낱말을 소리 내어 읽어요.</small></span><input id="pVoice" type="checkbox" class="sw"></label>
     <div id="pVoiceBox">
       <div class="row"><span><b>누구 목소리</b><small id="pWhoTip"></small></span><div class="who"><select id="pWho" aria-label="누구 목소리"></select><button type="button" id="pTry">들어 보기</button></div></div>
